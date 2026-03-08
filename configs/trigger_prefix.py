@@ -1,0 +1,1 @@
+TRIGGER_PREFIX = ["luoying ","珞樱 ","@珞樱 "]

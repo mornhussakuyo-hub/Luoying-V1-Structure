@@ -1,0 +1,8 @@
+Texts/
+__pycache__/
+venv/
+.env
+.idea/
+*.txt
+*.py[cod]
+*$py.class
