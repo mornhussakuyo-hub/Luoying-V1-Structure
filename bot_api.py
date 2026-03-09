@@ -1,5 +1,6 @@
 
-import configs.other_config
+from configs.constants import BOT_name,BOT_QQ
+
 import asyncio
 import json
 import os
@@ -90,8 +91,8 @@ class BotAPI:
         if not self.websocket:
             return
 
-        fixed_user_id = configs.other_config.BOT_QQ
-        fixed_nickname = configs.other_config.BOT_name
+        fixed_user_id = BOT_QQ
+        fixed_nickname = BOT_name
 
         nodes = []
 

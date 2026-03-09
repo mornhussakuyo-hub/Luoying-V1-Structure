@@ -1,6 +1,6 @@
 from .base import BaseCommand
 from user_db import UserDB
-from configs.other_config import WHU_colleges,WHU_colleges_site
+from configs.constants import WHU_colleges,WHU_colleges_site
 
 db=UserDB()
 

@@ -1,4 +1,4 @@
-from configs.help_msg import HELP,LOG
+from configs.constants import HELP,LOG
 from .base import BaseCommand
 
 class HelpCommand(BaseCommand):

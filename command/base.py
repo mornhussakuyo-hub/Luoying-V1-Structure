@@ -1,7 +1,7 @@
 from abc import ABC,abstractmethod
 from typing import Optional
 import logging
-from configs.other_config import OPS
+from configs.constants import OPS
 
 logging.basicConfig(level=logging.INFO)
 

@@ -21,10 +21,10 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langchain_core.messages import HumanMessage,AIMessage,ToolMessage
 
 from configs.system_prompt import SYSTEM_PROMPT
-from configs.trigger_prefix import TRIGGER_PREFIX
-from configs.quick_replys import QUICK_REPLIES
-from configs.enable_group import SPECIFIC_GROUP_IDS
-from configs.other_config import *
+from configs.constants import *
+from configs.settings import *
+
+from data.fortune_data import *
 
 from scheduler.scheduler import TaskScheduler
 from scheduler.models import ScheduledTask
@@ -48,13 +48,9 @@ db=UserDB()
 
 from bot_api import BotAPI
 
-from dotenv import load_dotenv
-
 REMINDER_FILE=os.path.join("data","reminders.json")
 
 logging.basicConfig(level=logging.INFO)
-
-load_dotenv()
 
 dispatcher=None
 
@@ -80,15 +76,15 @@ services={
 
 model = ChatOpenAI(
     model="deepseek-chat",
-    openai_api_key=os.getenv("DEEPSEEK_API_KEY"),
-    base_url="https://api.deepseek.com",
+    openai_api_key=DEEPSEEK_API_KEY,
+    base_url=DEEPSEEK_BASE_URL,
     temperature=1.3,
 )
 
 model_image_sum=ChatOpenAI(
     model="qwen3.5-flash",
-    openai_api_key=os.getenv("QWEN_API_KEY"),
-    base_url="https://dashscope.aliyuncs.com/compatible-mode/v1",
+    openai_api_key=QWEN_API_KEY,
+    base_url=QWEN_BASE_URL,
     temperature=0.5
 )
 
@@ -121,12 +117,12 @@ class UserContext:
 config: RunnableConfig = {"configurable": {"thread_id": "1"}}
 
 def get_wh_weather()->str:
-    url = "https://pn6yvyt6je.re.qweatherapi.com/v7/weather/now"
+    url = WEATHER_BASE_URL
     params = {
         "location": "101200101",
         "lang": "zh",
         "unit": "m",
-        "key": os.getenv("WEATHER_API_KEY"),
+        "key": WEATHER_API_KEY,
     }
     resp = requests.get(url, params=params)
     resp.raise_for_status()
@@ -142,7 +138,7 @@ def get_wh_weather()->str:
 def _tavily_search(query: str, k: int = 5) -> Optional[str]:
     try:
         from tavily import TavilyClient
-        api_key = os.getenv("TAVILY_API_KEY")
+        api_key=TAVILY_API_KEY
         if not api_key:
             return None
         client = TavilyClient(api_key=api_key)
@@ -217,6 +213,7 @@ def web_search(query: str, k: int = 3) -> str:
     通用联网搜索工具：
     - 优先 Tavily（推荐，质量更稳，需要 TAVILY_API_KEY）
     - 否则降级 DuckDuckGo HTML 抓取（无 Key 也能用，但不保证稳定）
+    在调用此工具时建议同时调用时间查询，以获得目前的时间。
     参数：
     - query: 搜索关键词
     - k: 返回结果条数（1~5）
@@ -230,11 +227,14 @@ def web_search(query: str, k: int = 3) -> str:
     # 1) Tavily 优先
     tavily_out = _tavily_search(query, k=k)
     if tavily_out:
+        print("Tavily called")
         return tavily_out
 
     # 2) 兜底：DDG
     try:
+        print("ddg called")
         return _ddg_search(query, k=k)
+    
     except Exception as e:
         return f"联网搜索失败：{e}"
 
@@ -894,8 +894,8 @@ def init_cache():
     print(GROUP_ENABLE_CACHE)
 
 async def handler():
-    uri="ws://127.0.0.1:3001"
-    async with websockets.connect(uri) as websocket:
+    url=WS_URL
+    async with websockets.connect(url) as websocket:
         bot_api.bind(websocket)
         init_scheduler()
         init_command()
