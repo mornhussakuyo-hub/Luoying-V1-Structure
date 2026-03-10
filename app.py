@@ -41,6 +41,8 @@ from command.upd import UpdCommand
 from command.activate import ActivateCommand
 from command.deactivate import DeActivateCommand
 from command.dice import DiceCommand
+from command.ban import BanCommand
+from command.unban import UnBanCommand
 
 from user_db import UserDB
 
@@ -64,6 +66,8 @@ GROUP_MEMBER_CACHE={}
 
 GROUP_ENABLE_CACHE={}
 
+USER_BANNED={}
+
 scheduler=TaskScheduler()
 
 services={
@@ -72,6 +76,7 @@ services={
     "bot_api":bot_api,
     "members":GROUP_MEMBER_CACHE,
     "enables":GROUP_ENABLE_CACHE,
+    "banned":USER_BANNED,
 }
 
 model = ChatOpenAI(
@@ -392,7 +397,6 @@ async def get_full_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
             f"入群时间：{m.get('join_time')}",
             f"最后发言时间：{m.get('last_sent_time')}",
             f"头衔：{m.get('title')}",
-            f"禁言到期时间：{m.get('shut_up_timestamp')}",
         ]
 
         result.append("\n".join(info_block))
@@ -509,7 +513,6 @@ async def query_user(runtime: ToolRuntime[UserContext], target_qq: str) -> str:
     join_time = target_member.get("join_time")
     last_sent_time = target_member.get("last_sent_time")
     is_robot = target_member.get("is_robot")
-    shut_up_timestamp = target_member.get("shut_up_timestamp")
     title = target_member.get("title")
     from datetime import datetime
 
@@ -537,7 +540,6 @@ QQ号：{target_qq}
 入群时间：{join_str}
 最近发言时间：{last_str}
 是否机器人：{is_robot}
-禁言状态：{'禁言中' if shut_up_timestamp > 0 else '未禁言'}
 学部：{department}
 学院：{collage}
 入学年份：{year}
@@ -882,6 +884,9 @@ def init_command():
     dispatcher.register(ActivateCommand())
     dispatcher.register(DeActivateCommand())
     dispatcher.register(DiceCommand())
+    dispatcher.register(BanCommand())
+    dispatcher.register(UnBanCommand())
+
 # ==========================
 # WebSocket 处理
 # ==========================
@@ -904,15 +909,19 @@ async def handler():
         print("连接LLbot成功")
         while True:
             msg=await websocket.recv()
-
+            
             data:Dict[str,Any]=json.loads(msg)
        #    print(json.dumps(data, indent=4, ensure_ascii=False))
-
+            
             if data.get("post_type")=="notice":
                 if data.get("notice_type")=="notify":
                     group_id = str(data.get("group_id"))
                     user_id = str(data.get("user_id"))
                     user_name = extract_user_name(data)
+                    print
+                    if USER_BANNED.get(user_id)==True:
+                        print(f"{data.get("user_id")} 消息已全局阻塞") 
+                        continue
                     if str(data.get("target_id"))==BOT_QQ:
                         response=await model.ainvoke(
                             SYSTEM_PROMPT + f"  QQ号：{user_id}，昵称：{user_name} 戳了你一下，你可以随便回复一下，文字emoji都可以，请输出且仅输出回复。尽量不要超过3个字"
@@ -925,6 +934,9 @@ async def handler():
                 group_id=str(data.get("group_id"))
                 user_id=str(data.get("user_id"))
                 raw_message=data.get("raw_message", "").strip()
+                if USER_BANNED.get(user_id)==True:
+                    print(f"{data.get("user_id")} 消息已全局阻塞") 
+                    continue
 
                 if raw_message=="std":
                     bot_api.send_group_msg(group_id,"std")
@@ -985,10 +997,11 @@ async def handler():
 
                         # 统一指令执行器
                         result = await dispatcher.dispatch(query, context)
+                        if result=="dismiss":
+                            continue
                         if result:
                             at_code = f"[CQ:at,qq={user_id}]"
-                            if not result.startswith("dismiss "):
-                                await bot_api.send_group_msg(group_id, f"{at_code} {result}")
+                            await bot_api.send_group_msg(group_id, f"{at_code} {result}")
                             continue
                         # 统一指令执行器 结束
                         if not GROUP_ENABLE_CACHE.get(group_id):

@@ -12,4 +12,4 @@ class HelpCommand(BaseCommand):
         LIS=[]
         LIS.append(HELP)
         await bot.send_group_msg(context.group_id,f"请访问博客园链接获取帮助：{HELP}\n也可以在这个链接查看开发日志：{LOG}")
-        return "dismiss done"
+        return "dismiss"

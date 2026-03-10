@@ -118,7 +118,6 @@ class BaseCommand(ABC):
     async def process(self, context, args: Optional[list[str]], services):
         if self.op_required and (context.user_id not in OPS):
             return "权限不足"
-
         try:
             analys = await self._argsAnalys(args)                 # 原始解析
             analys = await self._normalize_and_check_args(analys) # 基类统一结构校验

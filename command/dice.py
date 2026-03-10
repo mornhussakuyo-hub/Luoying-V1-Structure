@@ -10,6 +10,6 @@ class DiceCommand(BaseCommand):
 
         await bot.send_group_msg(context.group_id,"[CQ:dice]")
 
-        return "dismiss done"
+        return "dismiss"
 
 

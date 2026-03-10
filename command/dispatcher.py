@@ -14,7 +14,6 @@ class CommandDispatcher:
         parts=query.split()
         cmd_name=parts[0]
         args=parts[1:]
-
         if cmd_name in self.commands:
             return await self.commands[cmd_name].process(
                 context,
