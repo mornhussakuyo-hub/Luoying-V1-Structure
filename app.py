@@ -136,15 +136,13 @@ def get_wh_weather()->str:
 
     return f"武汉天气：{now['text']}，温度 {now['temp']}°C，体感 {now['feelsLike']}°C，湿度 {now['humidity']}%"
 
-# ---------------------------
-# Tavily 优先（推荐）
-# 需要环境变量：TAVILY_API_KEY
-# ---------------------------
+
 def _tavily_search(query: str, k: int = 5) -> Optional[str]:
     try:
         from tavily import TavilyClient
         api_key=TAVILY_API_KEY
         if not api_key:
+            logging.error("Tavily 搜索失败")
             return None
         client = TavilyClient(api_key=api_key)
         resp = client.search(
@@ -168,15 +166,12 @@ def _tavily_search(query: str, k: int = 5) -> Optional[str]:
             if len(content) > 160:
                 content = content[:160] + "…"
             lines.append(f"{i}. {title}\n{url}\n{content}")
+        logging.error("Tavily 搜索成功")
         return "\n".join(lines).strip()
     except Exception:
+        logging.error("Tavily 搜索失败")
         return None
 
-
-# ---------------------------
-# DuckDuckGo HTML 兜底（无 Key）
-# 不保证长期稳定，但够“简单能用”
-# ---------------------------
 def _ddg_search(query: str, k: int = 5) -> str:
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -202,6 +197,7 @@ def _ddg_search(query: str, k: int = 5) -> str:
             break
 
     if not results:
+        logging.error("DDG 搜索失败")
         return "未搜索到结果（DDG 兜底可能被限制/结构变更）。"
 
     lines = ["【结果】"]
@@ -209,8 +205,8 @@ def _ddg_search(query: str, k: int = 5) -> str:
         if len(snippet) > 160:
             snippet = snippet[:160] + "…"
         lines.append(f"{i}. {title}\n{link}\n{snippet}")
+    logging.error("DDG 搜索成功")
     return "\n".join(lines)
-
 
 @tool
 def web_search(query: str, k: int = 3) -> str:
@@ -223,8 +219,11 @@ def web_search(query: str, k: int = 3) -> str:
     - query: 搜索关键词
     - k: 返回结果条数（1~5）
     """
+    logging.info(f"WEB_SEARCH 通用联网搜索工具 调用，query={query}，k={k}")
+
     query = (query or "").strip()
     if not query:
+        logging.info("WEB_SEARCH 通用联网搜索工具 结束，query 不能为空")
         return "query 不能为空"
 
     k = max(1, min(int(k or 5), 10))
@@ -415,7 +414,6 @@ async def daily_fortune(runtime: ToolRuntime[UserContext]) -> str:
 
     today = datetime.now().strftime("%Y-%m-%d")
     h = int(hashlib.md5(f"{user_id}_{today}".encode()).hexdigest(), 16)
-    # 加权：中平↑，大吉/大凶↓（其他线性不变）
     weights = {
         "大凶": 8,
         "下下": 10,
