@@ -166,7 +166,7 @@ def _tavily_search(query: str, k: int = 5) -> Optional[str]:
             if len(content) > 160:
                 content = content[:160] + "…"
             lines.append(f"{i}. {title}\n{url}\n{content}")
-        logging.error("Tavily 搜索成功")
+        logging.info("Tavily 搜索成功")
         return "\n".join(lines).strip()
     except Exception:
         logging.error("Tavily 搜索失败")
@@ -205,11 +205,11 @@ def _ddg_search(query: str, k: int = 5) -> str:
         if len(snippet) > 160:
             snippet = snippet[:160] + "…"
         lines.append(f"{i}. {title}\n{link}\n{snippet}")
-    logging.error("DDG 搜索成功")
+    logging.info("DDG 搜索成功")
     return "\n".join(lines)
 
 @tool
-def web_search(query: str, k: int = 3) -> str:
+def web_search(query: str, k: int = 3, force_ddg:bool=False) -> str:
     """
     通用联网搜索工具：
     - 优先 Tavily（推荐，质量更稳，需要 TAVILY_API_KEY）
@@ -218,6 +218,7 @@ def web_search(query: str, k: int = 3) -> str:
     参数：
     - query: 搜索关键词
     - k: 返回结果条数（1~5）
+    - force_ddg: 是否强制使用DuckDuckGo(DDG)，默认false，除非用户要求，否则不要改为True
     """
     logging.info(f"WEB_SEARCH 通用联网搜索工具 调用，query={query}，k={k}")
 
@@ -228,11 +229,12 @@ def web_search(query: str, k: int = 3) -> str:
 
     k = max(1, min(int(k or 5), 10))
 
-    # 1) Tavily 优先
-    tavily_out = _tavily_search(query, k=k)
-    if tavily_out:
-        print("Tavily called")
-        return tavily_out
+    if force_ddg==False:
+        # 1) Tavily 优先
+        tavily_out = _tavily_search(query, k=k)
+        if tavily_out:
+            print("Tavily called")
+            return tavily_out
 
     # 2) 兜底：DDG
     try:
@@ -251,11 +253,14 @@ async def image_to_description(
     输入本地图片路径，自动生成本图片的描述
     当用户消息包含图片时请调用来获得图片描述
     """
-    print("toolcall")
-    with open(file_name, "rb") as f:
-        base64_image = base64.b64encode(f.read()).decode("utf-8")
-    image_data_url = f"data:image/jpeg;base64,{base64_image}"
-
+    logging.info(f"image_to_description 图片描述工具 调用，路径：{file_name}")
+    try:
+        with open(file_name, "rb") as f:
+            base64_image = base64.b64encode(f.read()).decode("utf-8")
+        image_data_url = f"data:image/jpeg;base64,{base64_image}"
+    except Exception as e:
+        logging.error(f"image_to_description 图片描述工具 读取图片信息出错：{e}")
+        return f"读取图片信息失败: {e}"
     try:
         message=[]
         message.append(HumanMessage(
@@ -279,8 +284,10 @@ async def image_to_description(
         ))
         response=await model_image_sum.ainvoke(message)
         desc=response.content
+        logging.info(f"image_to_description 图片描述工具 结束")
         return desc
     except Exception as e:
+        logging.error(f"image_to_description 图片描述工具 生成描述出错：{e}")
         return f"生成图片描述失败: {e}"
 
 @tool
@@ -289,6 +296,7 @@ async def wuhan_weather() -> str:
     查询武汉天气
     当用户询问武汉天气时调用
     """
+    logging.info("wuhan_weather 武汉天气工具 调用")
     return get_wh_weather()
 
 @tool
@@ -297,7 +305,7 @@ async def get_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
     查询当前群详细结构信息
     返回群号，群名，群主、管理员、机器人列表
     """
-
+    logging.info(f"get_group_info_tool 查询本群详细结构信息 调用，群号：{runtime.context.group_id}")
     group_id = runtime.context.group_id
     group_name = runtime.context.group_name
     GROUP_MEMBER_CACHE[group_id] = await bot_api.get_group_member_list(group_id)
@@ -306,6 +314,7 @@ async def get_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
     num=len(members)
 
     if not members:
+        logging.error("get_group_info_tool 查询本群详细结构信息 结束，群成员缓存为空")
         return "当前群成员缓存为空，请稍后再试"
 
     owner = None
@@ -350,7 +359,7 @@ async def get_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
         result.append("机器人：无")
 
     result.append(f"群人数：{num}")
-
+    logging.info("get_group_info_tool 查询本群详细结构信息 结束")
     return "\n".join(result)
 
 @tool
@@ -361,19 +370,21 @@ async def get_full_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
     建议在要求查询某成员但是不了解其qq号时调用，可以作为你的参考。当然，其他要求查询群聊信息的时候也可以调用
     如果该工具调用失败或被拒绝返回，则尝试调用get_group_info_tool进行替代
     """
-
+    logging.info(f"get_full_group_info_tool 查询当前群完整信息 调用，群号：{runtime.context.group_id}")
     group_id = runtime.context.group_id
     group_name = runtime.context.group_name
     GROUP_MEMBER_CACHE[group_id] = await bot_api.get_group_member_list(group_id)
     members = GROUP_MEMBER_CACHE.get(group_id)
 
     if not members:
+        logging.error("get_full_group_info_tool 查询当前群完整信息 结束，群成员缓存为空")
         return "当前群成员缓存为空，请稍后再试"
 
     member_count = len(members)
 
     # 阈值保护
     if member_count > MAX_MEMBER_THRESHOLD:
+        logging.info(f"get_full_group_info_tool 查询当前群完整信息 结束，人数超过阈值")
         return f"当前群人数为 {member_count}，超过安全阈值 {MAX_MEMBER_THRESHOLD}，调用失败"
 
     result = []
@@ -400,7 +411,7 @@ async def get_full_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
 
         result.append("\n".join(info_block))
         result.append("-" * 30)
-
+    logging.info(f"get_full_group_info_tool 查询当前群完整信息 结束")
     return "\n".join(result)
 
 @tool
@@ -471,7 +482,13 @@ async def current_time() -> str:
     查询当前时间
     当用户询问现在几点、当前时间时调用
     """
-    now = datetime.now()
+    logging.info("current_time 当前时间查询 调用")
+    try:
+        now = datetime.now()
+    except Exception as e:
+        logging.error(f"current_time 当前时间查询 结束，出错：{e}")
+        return f"查询出错：{e}"
+    logging.info("current_time 当前时间查询 结束")
     return now.strftime("当前时间：%Y-%m-%d %H:%M:%S")
 
 @tool
@@ -481,13 +498,14 @@ async def query_user(runtime: ToolRuntime[UserContext], target_qq: str) -> str:
     当用户询问某人信息时调用
     该工具最多可以查询到QQ号，昵称，性别，群昵称，群身份（成员、管理、群主），群头衔，入群时间，最近发言时间，是否机器人，禁言状态，学院，入学年份，如有以上查询也要调用这个工具
     """
-
+    logging.info(f"query_user 查询qq号工具调用，用户id：{runtime.context.user_id}")
     group_id = runtime.context.group_id
 
     GROUP_MEMBER_CACHE[group_id]=await bot_api.get_group_member_list(group_id)
     members=GROUP_MEMBER_CACHE.get(group_id)
 
     if not members:
+        logging.error(f"query_user 查询qq号工具结束，缓存为空")
         return "当前群成员缓存为空，请稍后再试"
 
     target_member = None
@@ -498,6 +516,7 @@ async def query_user(runtime: ToolRuntime[UserContext], target_qq: str) -> str:
             break
 
     if not target_member:
+        logging.error(f"query_user 查询qq号工具结束，成员未找到")
         return "未找到该成员"
 
     # ====== 群内信息 ======
@@ -528,6 +547,7 @@ async def query_user(runtime: ToolRuntime[UserContext], target_qq: str) -> str:
         department=user_data.get("department")
         year=user_data.get("year")
 
+    logging.info(f"query_user 查询qq号工具结束")
     return f"""
 QQ号：{target_qq}
 昵称：{nickname}
@@ -562,10 +582,11 @@ async def memo_tool(
     content:str
         写入的内容，或删除的编号
     """
-
+    logging.info(f"备忘录工具 调用，模式：{mode}，内容：{content}")
     qq=runtime.context.user_id
     mode=mode.lower()
     if mode not in ["r","w","d"]:
+        logging.error(f"备忘录工具 结束，模式错误，模式：{mode} 不支持")
         return "模式错误，请使用 r / w / d"
     data_dir=os.path.join(os.getcwd(),"data","memo")
     if not os.path.exists(data_dir):
@@ -573,6 +594,7 @@ async def memo_tool(
     file_path=os.path.join(data_dir,f"memo_{qq}.txt")
 
     if not os.path.exists(file_path):
+        logging.info(f"备忘录工具 结束，暂无备忘录")
         if mode=="r":
             return "暂无备忘录"
         elif mode=="d":
@@ -589,29 +611,36 @@ async def memo_tool(
 
     if mode=="r":
         if not lines:
+            logging.info(f"备忘录工具 结束，暂无备忘录")
             return "暂无备忘录"
+        logging.info(f"备忘录工具 结束，读取成功")
         return "\n".join(result)
 
     if mode=="w":
         if not content:
+            logging.info(f"备忘录工具 结束，写入无内容")
             return "写入模式必须提供内容"
         if len(content) > 200:
+            logging.info(f"备忘录工具 结束，写入过多")
             return "单条备忘录不能超过200字"
         new_number=len(lines)+1
         new_line=f"{new_number}. {content}"
         with open(file_path,"a",encoding="utf-8") as f:
             f.write(new_line+"\n")
-
+        logging.info(f"备忘录工具 结束，写成功")
         return f"已添加备忘录：\n{new_line}\n\n"+"目前完整备忘录：\n"+("\n".join(result))
 
     if mode=="d":
         if not content:
+            logging.info(f"备忘录工具 结束，删除无编号")
             return "删除模式必须提供编号"
         if not content.isdigit():
+            logging.info(f"备忘录工具 结束，删除非编号")
             return "删除内容必须是编号"
 
         delete_index=int(content)
         if delete_index<1 or delete_index>len(lines):
+            logging.info(f"备忘录工具 结束，编号不存在")
             return "编号不存在"
         del lines[delete_index-1]
         new_lines=[]
@@ -622,6 +651,7 @@ async def memo_tool(
         with open(file_path,"w",encoding="utf-8") as f:
             for line in new_lines:
                 f.write(line+"\n")
+        logging.info(f"备忘录工具 结束，删除成功")
         return f"已删除编号 {delete_index} 的备忘录"+"目前完整备忘录：\n"+("\n".join(new_lines))
 
 @tool
@@ -645,7 +675,7 @@ async def create_reminder(
     content: 提醒内容
     repeat: 是否每日重复，bool类型，True表示重复，False表示不重复。你可以根据用户的要求判断是否重复
     """
-
+    logging.info(f"创建计划事件工具被调用了 时间：{time_str} 内容：{content} 是否重复：{repeat}")
     from datetime import datetime
     import uuid
 
@@ -665,11 +695,12 @@ async def create_reminder(
         run_time=datetime.strptime(time_str, "%Y-%m-%d %H:%M")
 
         if run_time<=datetime.now():
+            logging.error("创建计划事件工具 结束 时间解析错误")
             return "时间必须是未来时间哦"
 
     except Exception:
         return "时间格式错误，请使用 2026-03-01 18:30 或 18:30"
-
+    logging.info("创建计划事件工具 时间解析成功")
     task=ScheduledTask(
         task_id=str(uuid.uuid4()),
         group_id=group_id,
@@ -679,9 +710,8 @@ async def create_reminder(
         content=content,
         repeat=repeat
     )
-
+    logging.info("创建计划事件工具 Task类构建完成")
     reminders=load_reminders()
-    print(reminders)
     reminders.append({
         "task_id":task.task_id,
         "group_id":group_id,
@@ -691,9 +721,10 @@ async def create_reminder(
         "repeat":repeat
     })
     save_reminders(reminders)
-
+    logging.info("创建计划事件工具 事件持久化成功")
     scheduler.add_task(task)
-
+    logging.info("创建计划事件工具 内存已修改")
+    logging.info("创建计划事件工具 结束")
     return f"提醒创建成功！将在 {run_time.strftime('%Y-%m-%d %H:%M')} 提醒你：{content}"
 
 @tool
@@ -706,21 +737,25 @@ async def article_recommend(query:str,max_results:int=5)->str:
     :param max_results:最大返回论文数量，必须是整型，默认 5
     :return: 返回论文详细信息
     """
-
-    client = arxiv.Client()
-
-    search = arxiv.Search(
-        query=query,
-        max_results=max_results,
-        sort_by=arxiv.SortCriterion.SubmittedDate
-    )
-
-    results = client.results(search)
+    logging.info(f"论文推荐工具 调用 query：{query} 最大数量：{max_results}")
+    try:
+        client = arxiv.Client()
+        search = arxiv.Search(
+            query=query,
+            max_results=max_results,
+            sort_by=arxiv.SortCriterion.SubmittedDate
+        )
+        results = client.results(search)
+    except Exception as e:
+        logging.error(f"论文推荐工具 结束，出错：{e}")
+        return f"Arxiv出错：{e}"
+    logging.info("论文推荐工具 拉取论文成功")
     rt_list=[]
 
     for r in results:
         rt_list.append(f"第一篇论文：{r.title}，论文地址：{r.links}，论文summary：{r.summary}")
 
+    logging.info("论文推荐工具 结束")
     return "\n".join(rt_list)
 
 @tool
@@ -732,6 +767,7 @@ async def list_reminders(runtime: ToolRuntime[UserContext]) -> str:
     无需传参，系统自动传参
     返回该用户所有提醒任务
     """
+    logging.info(f"list_reminders 查询用户提醒任务 调用 用户ID：{runtime.context.user_id}")
     user_id = runtime.context.user_id
     group_id = runtime.context.group_id
     reminders = load_reminders()
@@ -742,17 +778,19 @@ async def list_reminders(runtime: ToolRuntime[UserContext]) -> str:
     ]
 
     if not items:
-        return "你当前没有提醒任务"
+        logging.info(f"list_reminders 查询用户提醒任务 结束 没有提醒任务")
+        return "你当前在本群没有提醒任务或在全局没有提醒任务"
 
     items.sort(key=lambda x: x["run_time"])
     lines = ["你的提醒任务："]
     for i, r in enumerate(items, 1):
         rep = "重复" if r.get("repeat") else "单次"
         lines.append(f"{i}. [{rep}] {r['run_time']} - {r['content']} (id={r['task_id']})")
+    logging.info(f"list_reminders 查询用户提醒任务 结束")
     return "\n".join(lines)
 
 @tool
-async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], index: int) -> str:
+async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], indexes: list[int]) -> str:
     """
     按照编号删除提醒任务
     你可以调用list_reminders获取编号
@@ -760,10 +798,10 @@ async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], index: int
     如果用户描述能唯一定位，就调用删除工具
     如果不能唯一定位，就把候选项列出来让用户选
     永远不要凭空猜要删哪一个
-    需要一个参数index，整数，代表该任务在list_reminders中是第几个
+    需要一个参数indexes，整数列表，代表删除的任务在list_reminders中分别是第几个
     返回删除情况
     """
-
+    logging.info(f"删除提醒工具 调用，indexes: {indexes}")
     user_id = runtime.context.user_id
     group_id = runtime.context.group_id
     reminders = load_reminders()
@@ -774,17 +812,29 @@ async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], index: int
     ]
     items.sort(key=lambda x: x["run_time"])
 
-    if index < 1 or index > len(items):
+    if not isinstance(indexes, list) or not indexes or any(not isinstance(i, int) for i in indexes):
+        logging.info(f"删除提醒工具 结束 编号不存在")
         return "编号不存在"
 
-    target = items[index - 1]
-    task_id = target["task_id"]
+    if any(i < 1 or i > len(items) for i in indexes):
+        logging.info(f"删除提醒工具 结束 编号不存在")
+        return "编号不存在"
 
-    reminders = [r for r in reminders if r["task_id"] != task_id]
+    target_items = [items[i - 1] for i in sorted(set(indexes))]
+    task_ids = {item["task_id"] for item in target_items}
+
+    reminders = [r for r in reminders if r["task_id"] not in task_ids]
     save_reminders(reminders)
-    scheduler.remove_task(task_id)
 
-    return f"已删除提醒：{target['run_time']} - {target['content']}"
+    for task_id in task_ids:
+        scheduler.remove_task(task_id)
+
+    deleted_text = "\n".join(
+        f"{item['run_time']} - {item['content']}"
+        for item in target_items
+    )
+    logging.info(f"删除提醒工具 结束")
+    return f"已删除提醒：\n{deleted_text}"
 
 
 def extract_user_name(data: Dict[str, Any]) -> Optional[str]:

@@ -6,13 +6,5 @@
         "run_time": "2026-03-12 09:35",
         "content": "翘课提醒",
         "repeat": false
-    },
-    {
-        "task_id": "726e75be-7a46-4d04-b6de-6d8071c8f8ad",
-        "group_id": "955571307",
-        "user_id": "2564664062",
-        "run_time": "2026-03-12 09:30",
-        "content": "自强班签到打卡",
-        "repeat": true
     }
 ]
