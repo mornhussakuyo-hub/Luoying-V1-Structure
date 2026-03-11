@@ -630,7 +630,8 @@ async def memo_tool(
 async def create_reminder(
     runtime: ToolRuntime[UserContext],
     time_str: str,
-    content: str
+    content: str,
+    repeat: bool,
 ) -> str:
     """
     创建一个提醒任务
@@ -644,6 +645,7 @@ async def create_reminder(
         03-01 18:30
         18:30
     content: 提醒内容
+    repeat: 是否每日重复，bool类型，True表示重复，False表示不重复。你可以根据用户的要求判断是否重复
     """
 
     from datetime import datetime
@@ -677,7 +679,7 @@ async def create_reminder(
         run_time=run_time,
         callback=user_remind_task,
         content=content,
-        repeat=False
+        repeat=repeat
     )
 
     reminders=load_reminders()
@@ -688,7 +690,7 @@ async def create_reminder(
         "user_id":user_id,
         "run_time":run_time.strftime("%Y-%m-%d %H:%M"),
         "content":content,
-        "repeat":False
+        "repeat":repeat
     })
     save_reminders(reminders)
 
@@ -723,6 +725,68 @@ async def article_recommend(query:str,max_results:int=5)->str:
 
     return "\n".join(rt_list)
 
+@tool
+async def list_reminders(runtime: ToolRuntime[UserContext]) -> str:
+    """
+    列出当前用户的所有提醒任务
+    当用户查询自己的提醒任务时调用
+    你需要查询的时候也可以调用
+    无需传参，系统自动传参
+    返回该用户所有提醒任务
+    """
+    user_id = runtime.context.user_id
+    group_id = runtime.context.group_id
+    reminders = load_reminders()
+
+    items = [
+        r for r in reminders
+        if r["user_id"] == user_id and r["group_id"] == group_id
+    ]
+
+    if not items:
+        return "你当前没有提醒任务"
+
+    items.sort(key=lambda x: x["run_time"])
+    lines = ["你的提醒任务："]
+    for i, r in enumerate(items, 1):
+        rep = "重复" if r.get("repeat") else "单次"
+        lines.append(f"{i}. [{rep}] {r['run_time']} - {r['content']} (id={r['task_id']})")
+    return "\n".join(lines)
+
+@tool
+async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], index: int) -> str:
+    """
+    按照编号删除提醒任务
+    你可以调用list_reminders获取编号
+    用户说查看/关闭提醒时，先调用 list_reminders
+    如果用户描述能唯一定位，就调用删除工具
+    如果不能唯一定位，就把候选项列出来让用户选
+    永远不要凭空猜要删哪一个
+    需要一个参数index，整数，代表该任务在list_reminders中是第几个
+    返回删除情况
+    """
+
+    user_id = runtime.context.user_id
+    group_id = runtime.context.group_id
+    reminders = load_reminders()
+
+    items = [
+        r for r in reminders
+        if r["user_id"] == user_id and r["group_id"] == group_id
+    ]
+    items.sort(key=lambda x: x["run_time"])
+
+    if index < 1 or index > len(items):
+        return "编号不存在"
+
+    target = items[index - 1]
+    task_id = target["task_id"]
+
+    reminders = [r for r in reminders if r["task_id"] != task_id]
+    save_reminders(reminders)
+    scheduler.remove_task(task_id)
+
+    return f"已删除提醒：{target['run_time']} - {target['content']}"
 
 
 def extract_user_name(data: Dict[str, Any]) -> Optional[str]:
@@ -748,6 +812,7 @@ def extract_user_name(data: Dict[str, Any]) -> Optional[str]:
 
 tools=[
     wuhan_weather,
+    list_reminders,
     current_time,
     daily_fortune,
     get_group_info_tool,
@@ -758,6 +823,7 @@ tools=[
     create_reminder,
     image_to_description,
     article_recommend,
+    delete_reminder_by_index,
 ]
 
 
@@ -820,8 +886,17 @@ async def user_remind_task(task):
         task.group_id,
         f"{at_code} 提醒：{task.content}"
     )
+    
     reminders=load_reminders()
-    reminders=[r for r in reminders if r["task_id"] != task.task_id]
+
+    if task.repeat:
+        next_time=task.run_time+timedelta(days=1)
+        for r in reminders:
+            if r["task_id"]==task.task_id:
+                r["run_time"]=next_time.strftime("%Y-%m-%d %H:%M")
+                break
+    else:
+        reminders=[r for r in reminders if r["task_id"] != task.task_id]
     save_reminders(reminders)
 
 def init_scheduler():
@@ -864,7 +939,7 @@ def init_scheduler():
             run_time=run_time,
             callback=user_remind_task,
             content=r["content"],
-            repeat=False
+            repeat=r.get("repeat",False),
         )
 
         scheduler.add_task(task)
@@ -1039,19 +1114,28 @@ async def handler():
                             rp_image_paths = ", ".join(reply_local_image_path)
                             rp_image_info=f"，回复的消息包含图片：{rp_image_paths}"
 
-                        response =await agent.ainvoke(
-                            {"messages":[
-                                    {
-                                        "role": "user",
-                                        "content":f"消息发送者qq号：{user_id}，消息发送者昵称：{user_name}，消息内容：{query}{image_info}{rp_image_info}"
-                                    }
-                                ]
-                            },
-                            context=context,
-                            config=config,
-                        )
 
-
+                        try:
+                            logging.info("准备开始调用 Agent")
+                            response =await agent.ainvoke(
+                                {"messages":[
+                                        {
+                                            "role": "user",
+                                            "content":f"消息发送者qq号：{user_id}，消息发送者昵称：{user_name}，消息内容：{query}{image_info}{rp_image_info}"
+                                        }
+                                    ]
+                                },
+                                context=context,
+                                config=config,
+                            )
+                            logging.info("Agent 调用完成")
+                        except asyncio.CancelledError:
+                            logging.error("键盘输入打断调用！")
+                            raise
+                        except Exception as e:
+                            logging.error(f"Agent 调用出错: {e}")
+                            await bot_api.send_group_msg(group_id,f"在调用Agent时抛出异常: {e}")
+                            continue
 
                         at_code=f"[CQ:at,qq={user_id}]"
                         reply = response["messages"][-1].content
