@@ -43,6 +43,11 @@ from command.deactivate import DeActivateCommand
 from command.dice import DiceCommand
 from command.ban import BanCommand
 from command.unban import UnBanCommand
+from command.whole_ban import WholeBanCommand
+from command.dis_whole_ban import DisWholeBanCommand
+from command.attach import AttachCommand
+from command.title import TitleCommand
+from command.rmtitle import RmTitleCommand
 
 from user_db import UserDB
 
@@ -70,6 +75,8 @@ USER_BANNED={}
 
 scheduler=TaskScheduler()
 
+now_message_id=[0,]
+
 services={
     "checkpointer":checkpointer,
     "repeat_mode":REPEAT_MODE,
@@ -77,6 +84,7 @@ services={
     "members":GROUP_MEMBER_CACHE,
     "enables":GROUP_ENABLE_CACHE,
     "banned":USER_BANNED,
+    "now_message_id":now_message_id
 }
 
 model = ChatOpenAI(
@@ -1009,7 +1017,12 @@ def init_command():
     dispatcher.register(DiceCommand())
     dispatcher.register(BanCommand())
     dispatcher.register(UnBanCommand())
-
+    dispatcher.register(WholeBanCommand())
+    dispatcher.register(DisWholeBanCommand())
+    dispatcher.register(AttachCommand())
+    dispatcher.register(TitleCommand())
+    dispatcher.register(RmTitleCommand())
+    
 # ==========================
 # WebSocket 处理
 # ==========================
@@ -1032,10 +1045,9 @@ async def handler():
         print("连接LLbot成功")
         while True:
             msg=await websocket.recv()
-            
             data:Dict[str,Any]=json.loads(msg)
-       #    print(json.dumps(data, indent=4, ensure_ascii=False))
-            
+#            print(json.dumps(data, indent=4, ensure_ascii=False))
+        
             if data.get("post_type")=="notice":
                 if data.get("notice_type")=="notify":
                     group_id = str(data.get("group_id"))
@@ -1057,6 +1069,7 @@ async def handler():
                 group_id=str(data.get("group_id"))
                 user_id=str(data.get("user_id"))
                 raw_message=data.get("raw_message", "").strip()
+                message_id=int(data.get("message_id"))
                 if USER_BANNED.get(user_id)==True:
                     print(f"{data.get("user_id")} 消息已全局阻塞") 
                     continue
@@ -1117,7 +1130,8 @@ async def handler():
                             query = query.replace(tt, "").strip()
 
                         print("收到消息来自 " + user_name +" "+ query)
-
+                        global now_message_id
+                        now_message_id[0]=message_id
                         # 统一指令执行器
                         result = await dispatcher.dispatch(query, context)
                         if result=="dismiss":

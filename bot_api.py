@@ -115,6 +115,58 @@ class BotAPI:
             }
         }))
 
+
+    async def send_group_sign(self, group_id):
+        if not self.websocket:
+            return
+
+        await self.websocket.send(json.dumps({
+            "action": "send_group_sign",
+            "params": {
+                "group_id": int(group_id)
+            }
+        }))
+
+    async def set_group_special_title(self, group_id, user_id, special_title):
+        if not self.websocket:
+            return
+
+        await self.websocket.send(json.dumps({
+            "action": "set_group_special_title",
+            "params": {
+                "group_id": int(group_id),
+                "user_id":int(user_id),
+                "special_title":special_title,
+                "duration": -1
+            }
+        }))
+    
+    async def set_msg_emoji_like(self,group_id , message_id, emoji_id=297):
+        if not self.websocket:
+            return
+
+        await self.websocket.send(json.dumps({
+            "action": "set_msg_emoji_like",
+            "params": {
+                "group_id": group_id,
+                "message_id": message_id,
+                "emoji_id": emoji_id
+            }
+        }))
+    
+
+    async def set_group_whole_ban(self, group_id, enable):
+        if not self.websocket:
+            return
+
+        await self.websocket.send(json.dumps({
+            "action": "set_group_whole_ban",
+            "params": {
+                "group_id": int(group_id),
+                "enable": enable
+            }
+        }))
+
     async def get_group_member_list(self,group_id):
         if not self.websocket:
             return
