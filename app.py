@@ -12,6 +12,9 @@ import logging
 import re
 import base64
 import arxiv
+import random
+
+
 
 from langchain.agents import create_agent
 from langchain.tools import tool, ToolRuntime
@@ -19,6 +22,9 @@ from langchain_core.runnables import RunnableConfig
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain_core.messages import HumanMessage,AIMessage,ToolMessage
+
+from utils import create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script
+
 
 from configs.system_prompt import SYSTEM_PROMPT
 from configs.constants import *
@@ -880,6 +886,9 @@ tools=[
     image_to_description,
     article_recommend,
     delete_reminder_by_index,
+    create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script
+
+
 ]
 
 
@@ -912,12 +921,16 @@ async def morning_task(task):
     )
     reply=response.content
     if isinstance(task.group_id,List):
+        
         for gid in task.group_id:
+            
             await bot_api.send_group_msg(
                 gid,
                 reply
             )
     elif isinstance(task.group_id,str):
+        
+        
         await bot_api.send_group_msg(
             task.group_id,
             reply
@@ -926,11 +939,13 @@ async def morning_task(task):
 async def night_task(task):
     if isinstance(task.group_id,List):
         for gid in task.group_id:
+            await bot_api.send_group_sign(group_id=gid)
             await bot_api.send_group_msg(
                 gid,
                 "夜深了，注意休息(´•ω•｀)"
             )
     elif isinstance(task.group_id,str):
+        await bot_api.send_group_sign(group_id=task.group_id)
         await bot_api.send_group_msg(
             task.group_id,
             "夜深了，注意休息(´•ω•｀)"
@@ -1053,16 +1068,16 @@ async def handler():
                     group_id = str(data.get("group_id"))
                     user_id = str(data.get("user_id"))
                     user_name = extract_user_name(data)
-                    print
                     if USER_BANNED.get(user_id)==True:
                         print(f"{data.get("user_id")} 消息已全局阻塞") 
                         continue
+
+
                     if str(data.get("target_id"))==BOT_QQ:
-                        response=await model.ainvoke(
-                            SYSTEM_PROMPT + f"  QQ号：{user_id}，昵称：{user_name} 戳了你一下，你可以随便回复一下，文字emoji都可以，请输出且仅输出回复。尽量不要超过3个字"
-                        )
-                        reply=response.content
-                        await bot_api.send_group_msg(group_id,reply)
+                        response=random.choice(NOTIFYS)
+                        await bot_api.group_poke(group_id=group_id,user_id=user_id)
+                        await bot_api.send_group_msg(group_id,response)
+                        logging.info(f"机器人被 {user_id} 戳了，回复 {response}")
                         continue
 
             if data.get("post_type") == "message" and data.get("message_type") == "group":

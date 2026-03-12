@@ -10,9 +10,6 @@ SPECIFIC_GROUP_IDS = [
     "1029036630",#dwy粉丝群
     "1084518681",#宝宝群
     "1075529120",#蔡志豪
-#   "1056104530",#草履虫
-#   "855041390",#辉夜现象学
-#   "884550350",#喵物小镇
     "1087614373",#测试群
     "796218622",#zjy
     "828963630",#棋牌室
@@ -20,6 +17,62 @@ SPECIFIC_GROUP_IDS = [
 
  #   "855041390"
 ]
+
+NOTIFYS=[
+    "🌸",
+    "(轻轻戳回去)",
+    "(探头)",
+    "😊",
+    "(轻轻歪头)嗯？",
+    "(´▽｀)ノ♪",
+    "诶？",
+    "(轻轻挥手)",
+    "(戳回去)",
+    "(◕ᴗ◕✿)",
+    "(´▽｀)ノ",
+    "(✧ω✧)",
+]
+
+FORBIDDEN_PATTERNS = [
+    "import os",
+    "from os",
+    "import subprocess",
+    "from subprocess",
+    "import dotenv",
+    "from dotenv",
+    "open(",
+    "pathlib.",
+    "from pathlib",
+    "import pathlib",
+    "shutil.",
+    "import shutil",
+    "from shutil",
+    "socket.",
+    "import socket",
+    "from socket",
+    "requests.",
+    "import requests",
+    "from requests",
+    "httpx.",
+    "import httpx",
+    "from httpx",
+    "__import__(",
+    "eval(",
+    "exec(",
+]
+
+SENSITIVE_WORDS = [
+    "API_KEY",
+    "TOKEN",
+    "SECRET",
+    "PASSWORD",
+    "DEEPSEEK",
+    "OPENAI",
+    "DATABASE_URL",
+    "ACCESS_KEY",
+    "PRIVATE_KEY",
+]
+
 
 HELP="https://www.cnblogs.com/mornhus-xsylf-123/p/19654225"
 LOG="https://www.cnblogs.com/mornhus-xsylf-123/p/19665490"
