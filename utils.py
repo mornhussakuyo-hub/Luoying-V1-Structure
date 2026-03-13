@@ -57,7 +57,7 @@ def _contains_sensitive_output(text: str) -> bool:
 
 
 @tool
-def create_python_script(filename: str, code: str) -> str:
+async def create_python_script(filename: str, code: str) -> str:
     """
     创建一个 Python 脚本到 data/Agent_created 目录下。
 
@@ -84,7 +84,7 @@ def create_python_script(filename: str, code: str) -> str:
 
 
 @tool
-def run_python_script(filename: str) -> str:
+async def run_python_script(filename: str) -> str:
     """
     运行 data/Agent_created 目录中的 Python 脚本，并返回输出结果。
 
@@ -132,7 +132,7 @@ def run_python_script(filename: str) -> str:
 
 
 @tool
-def read_python_script(filename: str) -> str:
+async def read_python_script(filename: str) -> str:
     """
     读取 data/Agent_created 目录中的 Python 脚本内容。
     """
@@ -156,7 +156,7 @@ def read_python_script(filename: str) -> str:
 
 
 @tool
-def list_python_scripts() -> str:
+async def list_python_scripts() -> str:
     """
     列出 data/Agent_created 目录下所有 Python 脚本名称。
     """
@@ -174,7 +174,7 @@ def list_python_scripts() -> str:
 
 
 @tool
-def delete_python_script(filename: str) -> str:
+async def delete_python_script(filename: str) -> str:
     """
     删除 data/Agent_created 目录中的 Python 脚本。
 
@@ -199,4 +199,5 @@ def delete_python_script(filename: str) -> str:
     except Exception as e:
         logging.exception("删除脚本失败")
         return f"删除脚本失败: {e}"
-    
+
+

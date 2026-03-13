@@ -23,9 +23,6 @@ from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from langchain_core.messages import HumanMessage,AIMessage,ToolMessage
 
-from utils import create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script
-
-
 from configs.system_prompt import SYSTEM_PROMPT
 from configs.constants import *
 from configs.settings import *
@@ -222,6 +219,8 @@ def _ddg_search(query: str, k: int = 5) -> str:
     logging.info("DDG 搜索成功")
     return "\n".join(lines)
 
+from utils import create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script,_safe_path
+
 @tool
 def web_search(query: str, k: int = 3, force_ddg:bool=False) -> str:
     """
@@ -312,6 +311,30 @@ async def wuhan_weather() -> str:
     """
     logging.info("wuhan_weather 武汉天气工具 调用")
     return get_wh_weather()
+
+@tool
+async def send_python_script(runtime: ToolRuntime[UserContext],filename: str)->str:
+    """
+    将 data/Agent_created 目录中的 Python 脚本发送到当前群聊。
+
+    参数:
+    - filename: 文件名，例如 test.py
+
+    返回:
+    - 发送结果说明
+    """
+    try:
+        file_path = _safe_path(filename)
+    except Exception as e:
+        return f"获取脚本失败: {e}"
+
+    if not file_path.exists():
+        return f"脚本不存在: {file_path.as_posix()}"
+    try:
+        await bot_api.upload_group_file(runtime.context.group_id,str(file_path) )
+        return "发送成功！"
+    except Exception as e:
+        return f"发送脚本失败: {e}"
 
 @tool
 async def get_group_info_tool(runtime: ToolRuntime[UserContext]) -> str:
@@ -886,8 +909,8 @@ tools=[
     image_to_description,
     article_recommend,
     delete_reminder_by_index,
-    create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script
-
+    create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script,
+    send_python_script
 
 ]
 

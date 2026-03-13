@@ -128,6 +128,18 @@ class BotAPI:
             }
         }))
 
+    async def upload_group_file(self, group_id,file ):
+        if not self.websocket:
+            return
+
+        await self.websocket.send(json.dumps({
+            "action": "upload_group_file",
+            "params": {
+                "group_id": int(group_id),
+                "file": file
+            }
+        }))
+
     async def send_group_sign(self, group_id):
         if not self.websocket:
             return
