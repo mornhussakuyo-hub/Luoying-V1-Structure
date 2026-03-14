@@ -33,24 +33,6 @@ from scheduler.scheduler import TaskScheduler
 from scheduler.models import ScheduledTask
 
 from command.dispatcher import CommandDispatcher
-from command.clear import ClearCommand
-from command.repeat import RepeatCommand
-from command.help import HelpCommand
-from command.randomone import RandomOneCommand
-from command.refresh_list import RefreshListCommand
-from command.withdraw import WithdrawCommand
-from command.bind import BindCommand
-from command.upd import UpdCommand
-from command.activate import ActivateCommand
-from command.deactivate import DeActivateCommand
-from command.dice import DiceCommand
-from command.ban import BanCommand
-from command.unban import UnBanCommand
-from command.whole_ban import WholeBanCommand
-from command.dis_whole_ban import DisWholeBanCommand
-from command.attach import AttachCommand
-from command.title import TitleCommand
-from command.rmtitle import RmTitleCommand
 
 from user_db import UserDB
 
@@ -962,13 +944,11 @@ async def morning_task(task):
 async def night_task(task):
     if isinstance(task.group_id,List):
         for gid in task.group_id:
-            await bot_api.send_group_sign(group_id=gid)
             await bot_api.send_group_msg(
                 gid,
                 "夜深了，注意休息(´•ω•｀)"
             )
     elif isinstance(task.group_id,str):
-        await bot_api.send_group_sign(group_id=task.group_id)
         await bot_api.send_group_msg(
             task.group_id,
             "夜深了，注意休息(´•ω•｀)"
@@ -1041,25 +1021,7 @@ def init_scheduler():
 def init_command():
     global dispatcher
     dispatcher=CommandDispatcher(services)
-
-    dispatcher.register(ClearCommand())
-    dispatcher.register(RepeatCommand())
-    dispatcher.register(HelpCommand())
-    dispatcher.register(RandomOneCommand())
-    dispatcher.register(RefreshListCommand())
-    dispatcher.register(WithdrawCommand())
-    dispatcher.register(BindCommand())
-    dispatcher.register(UpdCommand())
-    dispatcher.register(ActivateCommand())
-    dispatcher.register(DeActivateCommand())
-    dispatcher.register(DiceCommand())
-    dispatcher.register(BanCommand())
-    dispatcher.register(UnBanCommand())
-    dispatcher.register(WholeBanCommand())
-    dispatcher.register(DisWholeBanCommand())
-    dispatcher.register(AttachCommand())
-    dispatcher.register(TitleCommand())
-    dispatcher.register(RmTitleCommand())
+    dispatcher.auto_register()
     
 # ==========================
 # WebSocket 处理
