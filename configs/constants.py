@@ -6,21 +6,9 @@ MAX_MEMBER_THRESHOLD = 100
 
 TRIGGER_PREFIX = ["luoying ","珞樱 ","@珞樱 "]
 SPECIFIC_GROUP_IDS = [
-    "1087614373",#测试群
-
+  
 ]
 
-"""    "955571307",#备用基地
-    "1029036630",#dwy粉丝群
-    "1084518681",#宝宝群
-    "1075529120",#蔡志豪
- 
-    "796218622",#zjy
-    "828963630",#棋牌室
-    "1042887156",#鹿群
-    "694230511",
-    "589669232"
- #   "855041390" """
 
 NOTIFYS=[
     "🌸",
@@ -102,6 +90,5 @@ WHU_colleges={
 WHU_colleges_site="https://www.whu.edu.cn/new20241/jgsz/yxsz.htm"
 
 OPS=[
-    "2564664062",#creator
-
+   
 ]

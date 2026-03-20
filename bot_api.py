@@ -76,6 +76,7 @@ class BotAPI:
             None, self._compress_image_sync, original_path, max_dimension
         )
         return compressed_path
+    
     async def send_group_msg(self,group_id,message):
         if not self.websocket:
             return

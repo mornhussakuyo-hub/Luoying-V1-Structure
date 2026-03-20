@@ -239,13 +239,14 @@ def web_search(query: str, k: int = 3, force_ddg:bool=False) -> str:
     except Exception as e:
         return f"联网搜索失败：{e}"
 
+#done
 @tool
 async def image_to_description(
     file_name: str
 ) -> str:
     """
     图片描述工具
-    输入本地图片路径，自动生成本图片的描述
+    输入本地图片绝对路径，自动生成本图片的描述
     当用户消息包含图片时请调用来获得图片描述
     """
     logging.info(f"image_to_description 图片描述工具 调用，路径：{file_name}")
@@ -285,6 +286,7 @@ async def image_to_description(
         logging.error(f"image_to_description 图片描述工具 生成描述出错：{e}")
         return f"生成图片描述失败: {e}"
 
+#done
 @tool
 async def wuhan_weather() -> str:
     """
@@ -495,6 +497,7 @@ async def daily_fortune(runtime: ToolRuntime[UserContext]) -> str:
 
     return f"今日运势：{fortune_level}\n宜：{'；'.join(do)}\n忌：{'；'.join(not_do)}"
 
+#已完成
 @tool
 async def current_time() -> str:
     """
@@ -582,6 +585,7 @@ QQ号：{target_qq}
 入学年份：{year}
 """
 
+#done
 @tool
 async def memo_tool(
         runtime:ToolRuntime[UserContext],
@@ -673,6 +677,7 @@ async def memo_tool(
         logging.info(f"备忘录工具 结束，删除成功")
         return f"已删除编号 {delete_index} 的备忘录"+"目前完整备忘录：\n"+("\n".join(new_lines))
 
+#done
 @tool
 async def create_reminder(
     runtime: ToolRuntime[UserContext],
@@ -746,6 +751,7 @@ async def create_reminder(
     logging.info("创建计划事件工具 结束")
     return f"提醒创建成功！将在 {run_time.strftime('%Y-%m-%d %H:%M')} 提醒你：{content}"
 
+
 @tool
 async def article_recommend(query:str,max_results:int=5)->str:
     """
@@ -777,6 +783,7 @@ async def article_recommend(query:str,max_results:int=5)->str:
     logging.info("论文推荐工具 结束")
     return "\n".join(rt_list)
 
+#done
 @tool
 async def list_reminders(runtime: ToolRuntime[UserContext]) -> str:
     """
@@ -807,7 +814,7 @@ async def list_reminders(runtime: ToolRuntime[UserContext]) -> str:
         lines.append(f"{i}. [{rep}] {r['run_time']} - {r['content']} (id={r['task_id']})")
     logging.info(f"list_reminders 查询用户提醒任务 结束")
     return "\n".join(lines)
-
+#done
 @tool
 async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], indexes: list[int]) -> str:
     """
@@ -854,8 +861,7 @@ async def delete_reminder_by_index(runtime: ToolRuntime[UserContext], indexes: l
     )
     logging.info(f"删除提醒工具 结束")
     return f"已删除提醒：\n{deleted_text}"
-
-
+#done
 def extract_user_name(data: Dict[str, Any]) -> Optional[str]:
     """
     尝试从消息数据中提取用户昵称
@@ -878,19 +884,27 @@ def extract_user_name(data: Dict[str, Any]) -> Optional[str]:
 
 
 tools=[
-    wuhan_weather,
-    list_reminders,
-    current_time,
-    daily_fortune,
+    wuhan_weather,#done
+    list_reminders,#done
+    current_time,#done
+    daily_fortune,#done
+
     get_group_info_tool,
-    web_search,
+    
+    web_search,#done
+    
     query_user,
     get_full_group_info_tool,
-    memo_tool,
-    create_reminder,
+    
+    memo_tool,#done
+    create_reminder,#done
+
     image_to_description,
-    article_recommend,
-    delete_reminder_by_index,
+    
+    article_recommend,#done
+    
+    delete_reminder_by_index,#done
+    #done down
     create_python_script,read_python_script,run_python_script,list_python_scripts,delete_python_script,
     send_python_script
 
@@ -1046,7 +1060,7 @@ async def handler():
         while True:
             msg=await websocket.recv()
             data:Dict[str,Any]=json.loads(msg)
-#            print(json.dumps(data, indent=4, ensure_ascii=False))
+            print(json.dumps(data, indent=4, ensure_ascii=False))
         
             if data.get("post_type")=="notice":
                 if data.get("notice_type")=="notify":
